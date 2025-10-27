@@ -171,8 +171,16 @@ class PMS < PlaceOS::Driver
     request("GET", "/api/parking/full-notifications")
   end
 
-  private def request(method : String, resource : String, payload : String? = nil, params : Hash(String, String?) | URI::Params = URI::Params.new)
-    headers = get_headers("application/x-www-form-urlencoded")
+  def upload_vehicle_documents(vehicle_id : String, files : Array(NamedTuple(file_name: String, base64: String)))
+    payload = {
+      "Files" => files.map { |f| {"FileName" => f[:file_name], "Base64" => f[:base64]} }
+    }.to_json
+
+    request("POST", "/api/vehicles/upload-documents/#{vehicle_id}", payload, content_type: "application/json")
+  end
+
+  private def request(method : String, resource : String, payload : String? = nil, params : Hash(String, String?) | URI::Params = URI::Params.new, content_type : String = "application/x-www-form-urlencoded")
+    headers = get_headers(content_type)
     logger.debug { {msg: "#{method} #{resource}:", headers: headers.to_json, payload: payload} } if @debug_payload
     response = http(method: method, path: resource, headers: headers, body: payload, params: params)
     logger.debug { "RESPONSE code: #{response.status_code}, body: #{response.body}" } if  @debug_payload
